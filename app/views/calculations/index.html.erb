@@ -1,0 +1,53 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.js"></script>
+
+<div data-controller="calculator" class="calc-container">
+  <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <button data-action="calculator#toggleTheme" class="calc-btn" style="width: 40px; height: 40px; font-size: 16px;">
+      <span data-calculator-target="themeIcon">🌙</span>
+    </button>
+    <div data-calculator-target="offlineBadge" class="status-pill hidden">
+      <span data-calculator-target="unsyncedCount">0</span>
+    </div>
+  </header>
+
+  <div class="display-area">
+    <div class="display-main" data-calculator-target="display">0</div>
+    <%= form_with model: Calculation.new, data: { calculator_target: "form", turbo_frame: "history" } do |f| %>
+      <%= f.text_field :expression, data: { calculator_target: "expression", action: "input->calculator#updateDisplay" }, class: "input-field", placeholder: "Enter formula..." %>
+    <% end %>
+  </div>
+
+  <div class="keypad-grid">
+    <% # 特殊ボタンと数字ボタンの出し分け %>
+    <% ["sin(", "cos(", "tan(", "AC", 
+        "7", "8", "9", "/", 
+        "4", "5", "6", "*", 
+        "1", "2", "3", "-", 
+        "0", ".", "=", "+"].each do |key| %>
+      <% 
+        btn_class = "calc-btn"
+        btn_class += " btn-accent" if ["=", "/", "*", "-", "+"].include?(key)
+        btn_class += " btn-special" if ["sin(", "cos(", "tan(", "AC"].include?(key)
+        action = (key == "AC") ? "calculator#clear" : "calculator#input"
+      %>
+      <button type="button" data-action="click-><%= action %>" data-value="<%= key %>" class="<%= btn_class %>">
+        <%= key == "sin(" ? "sin" : (key == "cos(" ? "cos" : (key == "tan(" ? "tan" : key)) %>
+      </button>
+    <% end %>
+  </div>
+
+  <div class="history-drawer">
+    <%= turbo_frame_tag "history" do %>
+      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.7; margin-bottom: 8px;">
+        <span>History</span>
+        <%= link_to "Export CSV", calculations_path(format: :csv), data: { turbo: false } %>
+      </div>
+      <% @calculations.each do |calc| %>
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px;">
+          <span style="opacity: 0.6;"><%= calc.expression %> =</span>
+          <span style="font-weight: 600;"><%= calc.result %></span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>
